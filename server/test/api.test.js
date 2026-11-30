@@ -17,7 +17,7 @@ let app;
 const ADMIN = { email: 'admin@test', password: 'admin-pass', name: 'Admin' };
 const config = (over = {}) => ({
   dbFile: join(tmp, 'db.sqlite'), gitDir: join(tmp, 'repo'), gitRemote: remote, gitSyncSeconds: 0,
-  admin: ADMIN, secureCookies: 'auto',
+  admin: ADMIN, secureCookies: 'auto', version: '1.2.3', commit: '0123456789abcdef0123',
   ...over
 });
 
@@ -35,6 +35,17 @@ const loginAs = async (email, password, target = app) => {
 const waitFor = async (fn, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await new Promise(r => setTimeout(r, 100)); } return false; };
 
 let adminCookie, aliceCookie;
+
+test('healthz : version et commit déployés', async () => {
+  const r = await call('GET', '/healthz');
+  assert.equal(r.statusCode, 200);
+  const h = r.json();
+  assert.equal(h.ok, true);
+  assert.equal(h.version, '1.2.3');
+  assert.equal(h.commit, '0123456789ab');
+  assert.ok(h.build);
+  assert.ok(!Number.isNaN(Date.parse(h.startedAt)));
+});
 
 test('inscription, attente de validation, approbation par l\'administrateur', async () => {
   ({ cookie: adminCookie } = await loginAs(ADMIN.email, ADMIN.password));

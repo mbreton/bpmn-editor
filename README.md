@@ -32,7 +32,13 @@
 | `COOKIE_SECURE` | `auto` par défaut : le cookie de session est marqué `Secure` seulement en HTTPS. |
 | `PUBLIC_URL` | Adresse publique, par exemple `https://bpmn.exemple.fr`. Recommandée derrière un proxy : elle sert aux adresses OAuth du connecteur Claude. Sinon, l'adresse est déduite de la requête (avec `TRUST_PROXY=true`). |
 
-Le healthcheck répond sur `GET /healthz`.
+Le healthcheck répond sur `GET /healthz`, avec la version déployée :
+
+```json
+{ "ok": true, "version": "0.1.0", "commit": "ebb0175a1b2c", "build": "3f2a9c1d7e44", "startedAt": "2026-11-30T11:02:00.000Z" }
+```
+
+`version` vient du `package.json` (ou de `APP_VERSION` si elle est définie), `commit` de `SOURCE_COMMIT` (fourni par Coolify au build quand l'option « Include Source Commit in Build » est cochée ; sinon `null`), `build` est l'empreinte de l'interface servie.
 
 **Mise à jour depuis la version précédente** : au premier démarrage, les diagrammes et les versions stockés dans l'ancienne base SQLite sont repris dans Git, avec leurs auteurs et leurs dates d'origine. Les liens de partage disparaissent : chaque personne crée maintenant son compte. Sans `ADMIN_EMAIL`, l'administrateur se connecte avec l'identifiant `admin` et le même `ADMIN_PASSWORD`.
 

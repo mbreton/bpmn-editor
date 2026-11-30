@@ -3,7 +3,10 @@
 # En local : docker compose -f docker-compose.yml -f docker-compose.local.yml up -d  → http://localhost:3000
 services:
   bpmn-editor:
-    build: .
+    build:
+      context: .
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
     restart: unless-stopped
     expose:
       - "3000"
