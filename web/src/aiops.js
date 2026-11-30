@@ -1142,6 +1142,26 @@ export function createApplier(modeler) {
       if (op.name) modeling.updateLabel(created, String(op.name).trim());
     },
 
+    /**
+     * Groupe (zone en pointillés, sans effet sur le flux) autour d'éléments existants, pour marquer une
+     * grande phase du processus ; marge de "padding" px (30 par défaut) ; couleur facultative (preset ou fill/stroke).
+     */
+    group(op) {
+      const ids = Array.isArray(op.ids) ? op.ids : [];
+      if (!ids.length) throw new OpError('indiquez dans "ids" les éléments à entourer');
+      const els = ids.map(id => get(id));
+      const boxes = els.flatMap(e => e.waypoints ? e.waypoints.map(p => ({ x: p.x, y: p.y, width: 0, height: 0 })) : [e, ...(e.label ? [e.label] : [])]);
+      const pad = Number.isFinite(op.padding) ? Math.max(0, Math.round(op.padding)) : 30;
+      const x = Math.min(...boxes.map(b => b.x)) - pad, y = Math.min(...boxes.map(b => b.y)) - pad;
+      const width = Math.max(...boxes.map(b => b.x + b.width)) + pad - x, height = Math.max(...boxes.map(b => b.y + b.height)) + pad - y;
+      const shape = newShape({ ...op, type: 'bpmn:Group' });
+      const created = modeling.createShape(shape, { x: x + width / 2, y: y + height / 2 }, canvas.getRootElement());
+      modeling.resizeShape(created, { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) });
+      if (op.ref) refs.set(op.ref, created.id);
+      if (typeof op.name === 'string' && op.name.trim()) modeling.updateLabel(created, op.name.trim());
+      if (op.preset || op.fill || op.stroke) OPS.color({ ids: [created.id], preset: op.preset, fill: op.fill, stroke: op.stroke });
+    },
+
     /** Redimensionne un élément (commentaire, sous-processus déplié, pool) ; le coin haut gauche reste en place. */
     resize(op) {
       const el = get(op.id);

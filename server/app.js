@@ -89,7 +89,14 @@ export async function buildApp(config) {
   };
 
   // ---------- santé, configuration ----------
-  app.get('/healthz', async () => ({ ok: true }));
+  const startedAt = new Date().toISOString();
+  app.get('/healthz', async () => ({
+    ok: true,
+    version: config.version ?? null,
+    commit: config.commit ? String(config.commit).slice(0, 12) : null,
+    build,
+    startedAt
+  }));
 
   app.get('/api/config', async req => {
     const u = auth.currentUser(req);

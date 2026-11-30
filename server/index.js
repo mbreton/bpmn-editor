@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildApp } from './app.js';
@@ -26,6 +27,10 @@ const app = await buildApp({
   gitSyncSeconds: env.GIT_SYNC_INTERVAL ? Number(env.GIT_SYNC_INTERVAL) : 300,
   webRoot: env.WEB_ROOT || join(root, 'dist'),
   publicUrl: env.PUBLIC_URL || null,
+  // version déployée (affichée par /healthz) : APP_VERSION prime, sinon version du package.json
+  version: env.APP_VERSION || JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version,
+  // commit déployé : SOURCE_COMMIT est fourni par Coolify (argument de build repris dans l'image)
+  commit: env.SOURCE_COMMIT || env.GIT_COMMIT || null,
   admin: { email: env.ADMIN_EMAIL || 'admin', password: env.ADMIN_PASSWORD, name: env.ADMIN_NAME || 'Administrateur' },
   sessionSecret: env.SESSION_SECRET,
   secureCookies: env.COOKIE_SECURE === 'true' ? true : env.COOKIE_SECURE === 'false' ? false : 'auto',

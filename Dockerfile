@@ -29,5 +29,9 @@ RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]
 EXPOSE 3000
+# commit déployé, affiché par /healthz (Coolify fournit SOURCE_COMMIT, voir docker-compose.yml) ;
+# déclaré en dernier pour ne pas invalider le cache des couches précédentes à chaque commit
+ARG SOURCE_COMMIT=
+ENV SOURCE_COMMIT=${SOURCE_COMMIT}
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
 CMD ["node", "server/index.js"]
