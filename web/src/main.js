@@ -163,6 +163,7 @@ function header(title, subtitle) {
     <nav class="row user-nav">
       ${location.pathname !== '/' ? '<a class="btn ghost" data-link href="/">Diagrammes</a>' : ''}
       ${u.role === 'admin' && location.pathname !== '/admin' ? `<a class="btn ghost" data-link href="/admin">Administration${pending}</a>` : ''}
+      <button class="btn claude-btn" id="addClaude" type="button" title="Brancher cet éditeur à Claude comme connecteur"><span class="claude-mark" aria-hidden="true">✳</span>Ajouter à Claude</button>
       <button class="btn ghost" id="me" title="${esc(u.email)}">${esc(u.name)}</button>
       <button class="btn ghost" id="logout">Se déconnecter</button>
     </nav>
@@ -172,6 +173,43 @@ function header(title, subtitle) {
 function bindHeader() {
   $('#logout').onclick = async () => { await api.logout(); cfg.user = null; navigate('/'); };
   $('#me').onclick = accountDialog;
+  $('#addClaude').onclick = addToClaudeDialog;
+}
+
+const CLAUDE_CONNECTORS = 'https://claude.ai/settings/connectors';
+
+async function copyText(input) {
+  input.select();
+  try { await navigator.clipboard.writeText(input.value); } catch { document.execCommand('copy'); }
+}
+
+/** « Ajouter à Claude » : copie l'adresse du connecteur MCP et ouvre la page des connecteurs de Claude. */
+async function addToClaudeDialog() {
+  const body = h(`<div class="claude-add">
+    <p>Ajoutez l'éditeur comme <b>connecteur</b> dans Claude : vous pourrez ensuite travailler vos diagrammes en discutant avec lui, par écrit ou à la voix.</p>
+    <figure class="claude-demo">
+      <video src="/media/connecteur-claude.mp4" poster="/media/connecteur-claude.jpg" controls preload="none" playsinline aria-label="Démonstration : ajouter le connecteur, puis construire un processus en parlant à Claude"></video>
+      <figcaption class="muted small">En 1 min 30 : ajouter le connecteur, se connecter, puis construire un processus en parlant à Claude.</figcaption>
+    </figure>
+    <ol class="claude-steps">
+      <li>Copiez l'adresse du connecteur :
+        <div class="row"><input class="field mono" id="acUrl" readonly aria-label="Adresse du connecteur"><button class="btn" id="acCopy" type="button">Copier</button></div>
+      </li>
+      <li>Dans Claude : <b>Paramètres → Connecteurs → Ajouter un connecteur personnalisé</b>, donnez-lui un nom (« Éditeur BPMN ») et collez l'adresse. Aucun identifiant client à saisir.</li>
+      <li>Cliquez sur <b>Se connecter</b> : vous revenez ici pour autoriser Claude avec votre compte.</li>
+    </ol>
+    <p class="muted small" id="acWarn" hidden>⚠ Le site est servi en HTTP : Claude exige une adresse HTTPS pour les connecteurs.</p>
+    <p class="muted small">Ce que Claude pourra faire : lister et lire vos diagrammes, les modifier en direct sous vos yeux (annulable), zoomer sur ce dont il parle, vérifier le rendu, explorer les parcours, consulter l'historique et enregistrer une version quand vous le demandez. Vous pouvez révoquer l'accès à tout moment dans « Mon compte ».</p>
+  </div>`);
+  const url = body.querySelector('#acUrl');
+  url.value = `${location.origin}/mcp`;
+  api.connections().then(c => { url.value = c.mcpUrl; body.querySelector('#acWarn').hidden = c.mcpUrl.startsWith('https:'); }).catch(() => {});
+  body.querySelector('#acCopy').onclick = async () => { await copyText(url); toast('Adresse copiée.'); };
+  const go = await dialog({ title: 'Ajouter à Claude', body, buttons: [{ label: 'Fermer', value: false }, { label: 'Copier l’adresse et ouvrir Claude', value: true, primary: true }] });
+  if (!go) return;
+  await copyText(url);
+  window.open(CLAUDE_CONNECTORS, '_blank', 'noopener');
+  toast('Adresse copiée : collez-la dans « Ajouter un connecteur personnalisé ».');
 }
 
 async function accountDialog() {
@@ -199,7 +237,7 @@ async function accountDialog() {
     } catch (e) { conn.querySelector('.grants').innerHTML = `<li class="error small">${esc(e.message)}</li>`; }
   };
   conn.addEventListener('click', async e => {
-    if (e.target.id === 'mcpCopy') { conn.querySelector('#mcpUrl').select(); try { await navigator.clipboard.writeText(conn.querySelector('#mcpUrl').value); toast('Adresse copiée.'); } catch { document.execCommand('copy'); } }
+    if (e.target.id === 'mcpCopy') { await copyText(conn.querySelector('#mcpUrl')); toast('Adresse copiée.'); }
     const c = e.target.dataset.c;
     if (c) { await api.revokeConnection(c); toast('Accès révoqué.'); loadConnections(); }
   });
