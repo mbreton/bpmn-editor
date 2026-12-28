@@ -10,7 +10,7 @@ RUN npm run build && npm prune --omit=dev
 
 # ---- exécution ----
 FROM node:22-alpine
-RUN apk add --no-cache git openssh-client
+RUN apk upgrade --no-cache && apk add --no-cache git openssh-client
 # npm/npx/corepack ne servent qu'au build : on les retire de l'image d'exécution,
 # leurs dépendances embarquées (pacote, sigstore, brace-expansion...) étant remontées par Trivy.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
